@@ -1,0 +1,162 @@
+name: Build Android (Custom Bundled Sources)
+
+on:
+  workflow_dispatch:
+    inputs:
+      abi:
+        description: "Target Android ABI(s)"
+        required: false
+        default: "arm64-v8a"
+        type: choice
+        options:
+          - "arm64-v8a"
+          - "arm64-v8a,armeabi-v7a"
+          - "all"
+      release_tag:
+        description: "GitHub Release tag (leave empty for auto-generated tag)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: write
+
+env:
+  GOPROXY: https://proxy.golang.org,direct
+  GOSUMDB: sum.golang.org
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: native/go.mod
+          cache-dependency-path: native/go.sum
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.9"
+          channel: stable
+          cache: true
+
+      - name: Setup Android SDK and NDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-36"
+          accept-android-sdk-licenses: true
+
+      - name: Install Android NDK
+        run: sdkmanager 'ndk;28.2.13676358'
+
+      - name: Prepare Android release signing keystore
+        env:
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          SIGNING_KEYSTORE_PASSWORD: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          KEYSTORE_PATH="$RUNNER_TEMP/release.jks"
+          if [ -n "$SIGNING_KEYSTORE_BASE64" ]; then
+            printf '%s' "$SIGNING_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$KEYSTORE_PATH"
+            KS_PASS="$SIGNING_KEYSTORE_PASSWORD"
+            KEY_ALIAS="${SIGNING_KEY_ALIAS:-release}"
+            KEY_PASS="${SIGNING_KEY_PASSWORD:-$KS_PASS}"
+          else
+            KS_PASS="guoapp-custom-release"
+            KEY_ALIAS="guoapp"
+            KEY_PASS="$KS_PASS"
+            keytool -genkeypair -v \
+              -keystore "$KEYSTORE_PATH" \
+              -storetype JKS \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -alias "$KEY_ALIAS" \
+              -storepass "$KS_PASS" \
+              -keypass "$KEY_PASS" \
+              -dname "CN=GuoApp Custom, OU=Mobile, O=GuoApp, L=Unknown, ST=Unknown, C=US"
+          fi
+          {
+            echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH"
+            echo "ANDROID_KEYSTORE_PASSWORD=$KS_PASS"
+            echo "ANDROID_KEY_ALIAS=$KEY_ALIAS"
+            echo "ANDROID_KEY_PASSWORD=$KEY_PASS"
+          } >> "$GITHUB_ENV"
+
+      - name: Verify and discover all bundled modules
+        run: |
+          set -euo pipefail
+          python3 scripts/verify_bundled_modules.py --check-count 1
+          MODULES=$(python3 -c '
+          from pathlib import Path
+          root = Path("bundled-modules")
+          mods = sorted(str(p) for p in root.iterdir() if p.is_dir() and (p / "manifest.json").is_file())
+          print(",".join(mods))
+          ')
+          if [ -z "$MODULES" ]; then
+            echo "No bundled modules found under bundled-modules/" >&2
+            exit 1
+          fi
+          echo "Bundling modules: $MODULES"
+          echo "BUNDLED_MODULES=$MODULES" >> "$GITHUB_ENV"
+
+      - name: Build Android APK
+        env:
+          TARGET_ABI: ${{ inputs.abi || 'arm64-v8a' }}
+        run: |
+          set -euo pipefail
+          if [ "$TARGET_ABI" = "all" ]; then
+            python3 scripts/build_android.py
+          else
+            ABI_ARGS=()
+            IFS=',' read -ra ABIS <<< "$TARGET_ABI"
+            for abi in "${ABIS[@]}"; do
+              ABI_ARGS+=(--abi "$abi")
+            done
+            python3 scripts/build_android.py "${ABI_ARGS[@]}"
+          fi
+          ls -lh dist/android/
+
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-custom-apk
+          path: dist/android/*
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          TAG="${INPUT_TAG:-android-custom-$(date -u +%Y%m%d-%H%M%S)}"
+          NOTES="Custom Android build with all bundled modules from \`bundled-modules/\`."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/android/*.apk --clobber
+          else
+            gh release create "$TAG" dist/android/*.apk \
+              --target "$GITHUB_SHA" \
+              --title "GuoApp Android Custom ($TAG)" \
+              --notes "$NOTES"
+          fi

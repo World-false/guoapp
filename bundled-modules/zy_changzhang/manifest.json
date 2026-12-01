@@ -1,0 +1,18 @@
+{
+  "id": "zy_changzhang",
+  "name": "厂长资源",
+  "version": "1.0.0",
+  "description": "厂长高清影视动漫资源站",
+  "runtime": "js",
+  "api": 1,
+  "adult": false,
+  "hosts": [
+    "api.changzhang.tv"
+  ],
+  "capabilities": [
+    "search"
+  ],
+  "allowEmptyCatalog": false,
+  "noHostRotation": true,
+  "skipVipPrompt": true
+}

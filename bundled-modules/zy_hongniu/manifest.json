@@ -1,0 +1,18 @@
+{
+  "id": "zy_hongniu",
+  "name": "红牛资源",
+  "version": "1.0.0",
+  "description": "红牛影视动漫综合资源站",
+  "runtime": "js",
+  "api": 1,
+  "adult": false,
+  "hosts": [
+    "www.hongniuzy2.com"
+  ],
+  "capabilities": [
+    "search"
+  ],
+  "allowEmptyCatalog": false,
+  "noHostRotation": true,
+  "skipVipPrompt": true
+}

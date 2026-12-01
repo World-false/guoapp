@@ -1,0 +1,18 @@
+{
+  "id": "zy_paomo",
+  "name": "泡沫资源",
+  "version": "1.0.0",
+  "description": "泡沫高清影视动漫资源站",
+  "runtime": "js",
+  "api": 1,
+  "adult": false,
+  "hosts": [
+    "api.pmzy.tv"
+  ],
+  "capabilities": [
+    "search"
+  ],
+  "allowEmptyCatalog": false,
+  "noHostRotation": true,
+  "skipVipPrompt": true
+}

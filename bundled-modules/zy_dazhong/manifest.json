@@ -1,0 +1,18 @@
+{
+  "id": "zy_dazhong",
+  "name": "大众资源",
+  "version": "1.0.0",
+  "description": "大众高清影视动漫资源站",
+  "runtime": "js",
+  "api": 1,
+  "adult": false,
+  "hosts": [
+    "cdn.dzzyapi.com"
+  ],
+  "capabilities": [
+    "search"
+  ],
+  "allowEmptyCatalog": false,
+  "noHostRotation": true,
+  "skipVipPrompt": true
+}

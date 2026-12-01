@@ -1,0 +1,18 @@
+{
+  "id": "zy_iqiyi",
+  "name": "爱奇艺资源",
+  "version": "1.0.0",
+  "description": "爱奇艺影视动漫综合资源站",
+  "runtime": "js",
+  "api": 1,
+  "adult": false,
+  "hosts": [
+    "iqiyizyapi.com"
+  ],
+  "capabilities": [
+    "search"
+  ],
+  "allowEmptyCatalog": false,
+  "noHostRotation": true,
+  "skipVipPrompt": true
+}

@@ -1,0 +1,18 @@
+{
+  "id": "zy_jinying",
+  "name": "金鹰点播",
+  "version": "1.0.0",
+  "description": "金鹰点播影视动漫资源站",
+  "runtime": "js",
+  "api": 1,
+  "adult": false,
+  "hosts": [
+    "jyzyapi.com"
+  ],
+  "capabilities": [
+    "search"
+  ],
+  "allowEmptyCatalog": false,
+  "noHostRotation": true,
+  "skipVipPrompt": true
+}

@@ -1,0 +1,18 @@
+{
+  "id": "zy_ikun",
+  "name": "iKun资源",
+  "version": "1.0.0",
+  "description": "iKun影视动漫综合资源站",
+  "runtime": "js",
+  "api": 1,
+  "adult": false,
+  "hosts": [
+    "ikunzyapi.com"
+  ],
+  "capabilities": [
+    "search"
+  ],
+  "allowEmptyCatalog": false,
+  "noHostRotation": true,
+  "skipVipPrompt": true
+}

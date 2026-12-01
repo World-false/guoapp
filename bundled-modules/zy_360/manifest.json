@@ -1,0 +1,18 @@
+{
+  "id": "zy_360",
+  "name": "360资源",
+  "version": "1.0.0",
+  "description": "360影视动漫综合资源站",
+  "runtime": "js",
+  "api": 1,
+  "adult": false,
+  "hosts": [
+    "360zyzz.com"
+  ],
+  "capabilities": [
+    "search"
+  ],
+  "allowEmptyCatalog": false,
+  "noHostRotation": true,
+  "skipVipPrompt": true
+}
